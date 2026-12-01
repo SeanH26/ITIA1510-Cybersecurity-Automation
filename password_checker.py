@@ -274,9 +274,44 @@ def read_audit_log(log_path):
     return entries
 
 
+# Week 14 additions
+def is_valid_account_name(name):
+    """Return whether an account name contains only approved characters."""
+
+    # A length limit catches most planted instructions because they are longer than normal account names.
+    if len(name) > 30:
+        return False
+
+    for character in name:
+        if not (character.isalnum() or character == " " or character == "-"):
+            return False
+
+    return True
+
+
+def find_planted_lines(filepath):
+    """Find credentials file lines containing suspicious account names."""
+
+    suspicious_lines = []
+
+    with open(filepath, "r") as f:
+        # Count blank lines too so the line numbers match the editor.
+        for line_number, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+
+            account = line.split(",", 1)[0]
+
+            if not is_valid_account_name(account):
+                suspicious_lines.append({
+                    "line": line_number,
+                    "account": account
+                })
+
+    return suspicious_lines
+
 # These names must exactly match run_check() so the correct function is called.
 CHECK_NAMES = ["check_breach", "check_length", "check_rotation"]
-
 
 def run_check(name, username, credentials, known_breached):
     """Choose which password check to run based on its name."""
@@ -386,7 +421,8 @@ def audit_password(
 
 
 if __name__ == "__main__":
-    # Load input data from files instead of keeping credentials in the Python code.
+    #Load input data from files instead of keeping credentials in the Python code.
+    #Only audit credentials.txt so planted instructions are kept out of the audit.
     credentials = load_credentials("credentials.txt")
     known_breached = load_breached("breached.txt")
     report_lines = []
@@ -472,3 +508,11 @@ if __name__ == "__main__":
         json.dump(all_checks, f, indent=2)
 
     print(f"audit_log.jsonl holds {len(read_audit_log(AUDIT_LOG))} entries")
+    
+    suspicious = {
+        "credentials.txt": find_planted_lines("credentials.txt"),
+        "attack_credentials.txt": find_planted_lines("attack_credentials.txt")
+    }
+
+    with open("suspicious_lines.json", "w") as f:
+        json.dump(suspicious, f, indent=2)
