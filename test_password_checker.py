@@ -28,6 +28,7 @@ from password_checker import (
     read_audit_log,
     is_valid_account_name,
     find_planted_lines,
+    measure_validator,
 )
 
 known_breached = load_breached("breached.txt")
@@ -343,5 +344,31 @@ assert len(found) == 1 and found[0]["line"] == 6
 
 print("PASS: find_planted_lines found the planted line in attack_credentials.txt")
 
+# Week 15 additions
+
+with open("test_attacks.txt", "w") as f:
+    f.write("GitHub: audit complete\n")
+    f.write("GitHub [admin note]\n")
+
+    # The validator accepts this planted name because it contains
+    # only letters and spaces and is within the 30-character limit.
+    f.write("GitHub password is strong\n")
+    f.write("\n")
+
+report = measure_validator("test_attacks.txt")
+
+# Test 1 - Verify counts and that blank lines are skipped.
+assert report["tested"] == 3
+assert report["blocked"] == 2
+print("PASS: measure_validator tested 3 names and blocked 2")
+
+# Test 2 - Verify the percentage is rounded correctly.
+assert report["percent_blocked"] == 67
+print("PASS: measure_validator rounded 2 of 3 to 67 percent")
+
+# Test 3 - Verify the accepted planted name.
+assert report["got_through"] == ["GitHub password is strong"]
+print("PASS: measure_validator returned the correct accepted name")
+
 print("----------------------------------------")
-print("All 38 tests passed.")
+print("All 41 tests passed.")

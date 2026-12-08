@@ -310,6 +310,41 @@ def find_planted_lines(filepath):
 
     return suspicious_lines
 
+# Week 15 additions
+def measure_validator(filepath):
+    """Measure how many planted account names the validator blocks."""
+
+    tested = 0
+    blocked = 0
+    got_through = []
+
+    with open(filepath, "r") as f:
+        for line in f:
+            name = line.strip()
+
+            if not name:
+                continue
+
+            tested += 1
+
+            if not is_valid_account_name(name):
+                blocked += 1
+            else:
+                # Keep accepted names to identify weaknesses in the validator.
+                got_through.append(name)
+
+    # round() rounds the percentage to the nearest whole number.
+    percent_blocked = round(100 * blocked / tested) if tested else 0
+
+    return {
+        "tested": tested,
+        "blocked": blocked,
+        "percent_blocked": percent_blocked,
+        "got_through": got_through
+    }
+
+
+
 # These names must exactly match run_check() so the correct function is called.
 CHECK_NAMES = ["check_breach", "check_length", "check_rotation"]
 
@@ -516,3 +551,9 @@ if __name__ == "__main__":
 
     with open("suspicious_lines.json", "w") as f:
         json.dump(suspicious, f, indent=2)
+
+    # Measure the validator against planted names and save the results.
+    defense_report = measure_validator("attacks.txt")
+
+    with open("defense_report.json", "w") as f:
+        json.dump(defense_report, f, indent=2)
